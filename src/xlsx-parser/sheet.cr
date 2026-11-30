@@ -6,6 +6,10 @@ module XlsxParser
     # The possible types of cell values.
     alias Type = Bool | Float64 | Int32 | Int64 | String | Time
 
+    # Quoted string, quoted sheet name or cell reference ($A$1) not part of a name, function or sheet name
+    FORMULA_TOKEN = /"(?:[^"]|"")*" | '(?:[^']|'')*' |
+                     (?<![A-Za-z0-9_.$]) (\$?)([A-Z]{1,3}) (\$?)(\d+) (?![A-Za-z0-9_(!])/x
+
     # A row, indexed by cell reference ("A1") or by header when using `#rows_with_headers`.
     alias Row = Hash(String, Type?)
 
@@ -81,6 +85,60 @@ module XlsxParser
       ranges
     end
 
+    # Returns the formulas of the sheet indexed by cell reference ({"C2" => "A2*B2"}).
+    #
+    # Formulas are returned as stored in the file, without the leading "=". Shared formulas are expanded
+    # to each cell of their range, array formulas are only returned for their first cell.
+    # Computed values are returned by `#rows` (value cached by Excel when the file was saved).
+    def formulas : Hash(String, String)
+      xml = reader
+      formulas = {} of String => String
+      shared = {} of String => {String, Int32, Int32}
+      row_number = column = 0
+
+      while xml.read
+        next unless xml.node_type.element?
+
+        case Sheet.local_name(xml.name)
+        when "row"
+          row_number = xml["r"]?.try(&.to_i?) || row_number + 1
+          column = 0
+        when "c"
+          ref_column = xml["r"]?.try { |ref| Sheet.column_index(ref) } || 0
+          column = ref_column > 0 ? ref_column : column + 1
+        when "f"
+          formula = read_formula(xml, shared, row_number, column)
+          formulas["#{Sheet.column_name(column)}#{row_number}"] = formula if formula
+        end
+      end
+
+      formulas
+    end
+
+    # Returns the formula of the cell with given reference ("C2"), nil if the cell has no formula.
+    # Each call reads the whole sheet, use `#formulas` to read several cells.
+    def formula(ref : String) : String?
+      formulas[ref.upcase]?
+    end
+
+    # :nodoc:
+    # Move the relative cell references of given formula by given offsets ("A1+$B$1", 1, 1 => "B2+$B$1").
+    # Quoted strings and sheet names are left untouched.
+    # shortcut: whole row/column references (A:A, 1:1) are not moved, handle them if a file needs it
+    def self.shift_formula(formula : String, rows : Int32, columns : Int32) : String
+      formula.gsub(FORMULA_TOKEN) do |match|
+        next match if match.starts_with?('"') || match.starts_with?('\'')
+
+        column = column_index($~[2])
+        column += columns if $~[1].empty?
+        row = $~[4].to_i
+        row += rows if $~[3].empty?
+        next "#REF!" if column < 1 || row < 1
+
+        "#{$~[1]}#{column_name(column)}#{$~[3]}#{row}"
+      end
+    end
+
     # Returns the 1-based column index of given cell reference ("AB12" => 28).
     def self.column_index(ref : String) : Int32
       index = 0
@@ -110,6 +168,23 @@ module XlsxParser
     # Remove namespace prefix of given element name ("x:row" => "row")
     def self.local_name(name : String) : String
       name.split(':').last
+    end
+
+    # Read the current <f> element, a shared formula is stored on its first cell and moved on the others
+    private def read_formula(xml : XML::Reader, shared : Hash(String, {String, Int32, Int32}),
+                             row_number : Int32, column : Int32) : String?
+      formula = xml.empty_element? ? "" : xml.expand.content
+      shared_index = xml["si"]? if xml["t"]? == "shared"
+      return formula.presence unless shared_index
+
+      unless formula.empty?
+        shared[shared_index] = {formula, row_number, column}
+        return formula
+      end
+
+      return unless master = shared[shared_index]?
+
+      Sheet.shift_formula(master[0], row_number - master[1], column - master[2])
     end
 
     private def reader : XML::Reader

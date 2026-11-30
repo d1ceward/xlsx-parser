@@ -75,6 +75,14 @@ sheet.merged_cells  # => ["A1:B2"]
 sheet.hidden?       # true for hidden and very hidden sheets
 ```
 
+### Formulas
+Rows contain the value computed by Excel when the file was saved. Formulas are available separately,
+without the leading `=`, shared formulas being expanded to each cell:
+```crystal
+sheet.formulas      # => { "C2" => "A2*B2", "C3" => "A3*B3" }
+sheet.formula("C2") # => "A2*B2"
+```
+
 ### Errors
 Invalid files raise `XlsxParser::InvalidFileError`, every error inherits from `XlsxParser::Error`.
 

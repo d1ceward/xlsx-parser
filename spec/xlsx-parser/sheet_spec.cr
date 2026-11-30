@@ -227,6 +227,42 @@ describe XlsxParser::Sheet do
     end
   end
 
+  describe "#formulas" do
+    book = XlsxParser::Book.new(XlsxBuilder.build({"S1" => <<-XML
+      <sheetData>
+        <row r="1"><c r="A1"><v>2</v></c><c r="B1"><f>A1*2</f><v>4</v></c></row>
+        <row r="2"><c r="A2"><v>3</v></c>
+          <c r="B2"><f t="shared" ref="B2:C3" si="0">A2+$A$1+'Q1 2024'!A2</f><v>6</v></c>
+          <c r="C2"><f t="shared" si="0"/><v>7</v></c></row>
+        <row r="3"><c r="B3"><f t="shared" si="0"/><v>8</v></c>
+          <c r="C3"><f t="array" ref="C3:C4">SUM(A1:A2*2)</f></c></row>
+        <row r="4"><c r="D4" t="str"><f>"A1"&amp;LOG10(A1)</f><v>A10.3</v></c></row>
+      </sheetData>
+      XML
+    }))
+    sheet = book.sheets[0]
+
+    it "expands shared formulas and keeps quoted text and absolute references" do
+      sheet.formulas.should eq({
+        "B1" => "A1*2",
+        "B2" => "A2+$A$1+'Q1 2024'!A2",
+        "C2" => "B2+$A$1+'Q1 2024'!B2",
+        "B3" => "A3+$A$1+'Q1 2024'!A3",
+        "C3" => "SUM(A1:A2*2)",
+        "D4" => %("A1"&LOG10(A1)),
+      })
+    end
+
+    it { sheet.formula("c2").should eq("B2+$A$1+'Q1 2024'!B2") }
+    it { sheet.formula("A1").should be_nil }
+    it { sheet.rows.first["B1"].should eq(4) }
+  end
+
+  describe ".shift_formula" do
+    it { XlsxParser::Sheet.shift_formula("A1+B$2+$C3", 1, 1).should eq("B2+C$2+$C4") }
+    it { XlsxParser::Sheet.shift_formula("A1", -1, 0).should eq("#REF!") }
+  end
+
   describe ".column_index / .column_name" do
     it { XlsxParser::Sheet.column_index("A1").should eq(1) }
     it { XlsxParser::Sheet.column_index("AB12").should eq(28) }
