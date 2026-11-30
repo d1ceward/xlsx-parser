@@ -51,7 +51,8 @@ module XlsxParser::Styles
       days = value.to_f?
       return value unless days
 
-      book.base_time + days.days
+      # Round to the millisecond (Excel precision) to drop float noise: 0.1 day is 02:24:00, not 02:23:59.999
+      book.base_time + (days * 86_400_000).round.to_i64.milliseconds
     end
 
     # Excel may omit the time zone or the time part, values are then considered as UTC

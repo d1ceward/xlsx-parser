@@ -42,7 +42,7 @@ describe XlsxParser::Sheet do
       {"A2" => nil, "B2" => nil},
       {"A3" => "Date", "B3" => Time.utc(2021, 1, 1)},
       {"A4" => "Datetime 00:00:00", "B4" => Time.utc(2021, 1, 1)},
-      {"A5" => "Datetime", "B5" => Time.utc(2021, 1, 1, 23, 59, 58, nanosecond: 999_997_616)},
+      {"A5" => "Datetime", "B5" => Time.utc(2021, 1, 1, 23, 59, 59)},
     ]
 
     book = XlsxParser::Book.new("./spec/fixtures/sample_dates_1904.xlsx")
@@ -56,7 +56,7 @@ describe XlsxParser::Sheet do
       {"A2" => nil, "B2" => nil},
       {"A3" => "Date", "B3" => Time.utc(2021, 1, 1)},
       {"A4" => "Datetime 00:00:00", "B4" => Time.utc(2021, 1, 1)},
-      {"A5" => "Datetime", "B5" => Time.utc(2021, 1, 1, 23, 59, 58, nanosecond: 999_997_616)},
+      {"A5" => "Datetime", "B5" => Time.utc(2021, 1, 1, 23, 59, 59)},
     ]
 
     book = XlsxParser::Book.new("./spec/fixtures/sample_dates_1900.xlsx")

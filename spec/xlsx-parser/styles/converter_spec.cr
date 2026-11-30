@@ -34,6 +34,11 @@ describe XlsxParser::Styles::Converter do
       it { C.call("3.5", nil, F::Integer, book).should eq(3.5) }
     end
 
+    describe "convert serial dates without float noise" do
+      it { C.call("44197.1", nil, F::DateTime, book).should eq(Time.utc(2021, 1, 1, 2, 24)) }
+      it { C.call("0.1", nil, F::Time, book).should eq(Time.utc(1899, 12, 30, 2, 24)) }
+    end
+
     it "raises on missing shared string" do
       expect_raises(XlsxParser::InvalidFileError, "Missing shared string at index 9999") do
         C.call("9999", "s", nil, book)
