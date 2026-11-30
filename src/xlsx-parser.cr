@@ -4,5 +4,5 @@ require "./xlsx-parser/sheet"
 require "./xlsx-parser/styles"
 
 module XlsxParser
-  VERSION = "2.0.0"
+  VERSION = "3.0.0"
 end
