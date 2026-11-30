@@ -22,6 +22,8 @@ jobs:
         uses: crystal-lang/install-crystal@47f17b5ecff0cc09e96fa95f5220311329bf4bc8 # v1.10.0
         with:
           crystal: ${{ env.CRYSTAL_VERSION }}
+          # Gitea's token is rejected by api.github.com, query it anonymously there
+          token: ${{ github.server_url == 'https://github.com' && github.token || '' }}
       - name: Crystal shard cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -33,15 +35,14 @@ jobs:
         run: crystal lib/ameba/bin/ameba.cr
   tests:
     name: Tests (Crystal ${{ matrix.crystal }})
-    # Crystal 0.36.1 needs libpcre3-dev, dropped from ubuntu-26.04 (ubuntu-latest)
-    runs-on: ${{ matrix.crystal == '0.36.1' && 'ubuntu-24.04' || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         # Minimum supported version (shard.yml) and development version (.tool-versions)
         crystal:
-          - 0.36.1
+          - 1.8.0
           - tool-versions
     steps:
       - name: Checkout code
@@ -57,5 +58,7 @@ jobs:
         uses: crystal-lang/install-crystal@47f17b5ecff0cc09e96fa95f5220311329bf4bc8 # v1.10.0
         with:
           crystal: ${{ env.CRYSTAL_VERSION }}
+          # Gitea's token is rejected by api.github.com, query it anonymously there
+          token: ${{ github.server_url == 'https://github.com' && github.token || '' }}
       - name: Run tests
         run: crystal spec
