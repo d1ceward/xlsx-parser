@@ -1,4 +1,4 @@
-# xlsx-parser (v1.4.0)
+# xlsx-parser (v2.0.0)
 ![GitHub Workflow Status (event)](https://github.com/d1ceward/xlsx-parser/actions/workflows/ci.yml/badge.svg?branch=master)
 [![GitHub issues](https://img.shields.io/github/issues/d1ceward/xlsx-parser)](https://github.com/d1ceward/xlsx-parser/issues)
 [![GitHub license](https://img.shields.io/github/license/d1ceward/xlsx-parser)](https://github.com/d1ceward/xlsx-parser/blob/master/LICENSE)
@@ -17,7 +17,7 @@ Note: Work with Crystal versions `>= 0.36.1, < 2.0.0`
    dependencies:
      xlsx-parser:
        github: d1ceward/xlsx-parser
-       version: 1.4.0
+       version: 2.0.0
    ```
 
 2. Run `shards install`
